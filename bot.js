@@ -2,7 +2,7 @@ const { Client, ApplicationCommandTypes, ApplicationCommandOptionTypes, Permissi
 const fs = require('fs');
 const path = require('path');
 
-// Встроенный загрузчик .env (работает на любой версии Node.js и очищает BOM от Блокнота)
+// Встроенный загрузчик env.config (работает на любой версии Node.js и очищает BOM от Блокнота)
 const ENV_PATH = path.join(__dirname, 'env.config');
 if (fs.existsSync(ENV_PATH)) {
   const envRaw = fs.readFileSync(ENV_PATH, 'utf8').replace(/^\uFEFF/, '');
@@ -37,8 +37,11 @@ const DEFAULTS = {
   officer: 'SOME_USER',
 };
 
+// Время до автоудаления скрытых ответов бота (10000 мс = 10 секунд)
+const AUTO_DELETE_MS = 10000;
+
 if (!BOT_TOKEN) {
-  console.error('Ошибка: не найден BOT_TOKEN в файле .env');
+  console.error('Ошибка: не найден BOT_TOKEN в файле env.config');
   process.exit(1);
 }
 
@@ -136,6 +139,17 @@ function buildDescription(state) {
   ].join('\n');
 }
 
+// Отправка скрытого ответа с автоматическим удалением через заданное время
+async function replyAndDelete(interaction, content, delay = AUTO_DELETE_MS) {
+  const msg = await interaction.createFollowup({
+    content,
+    flags: 64,
+  });
+
+  setTimeout(() => {
+    msg.delete().catch(() => {});
+  }, delay);
+}
 client.once('ready', async () => {
   console.log(`Бот ${client.user.tag} запущен!`);
 
@@ -260,49 +274,34 @@ client.on('interactionCreate', async (interaction) => {
     if (cmd === 'set_webhook') {
       const url = interaction.data.options.getString('url', true).trim();
       if (!url.startsWith('https://discord.com') && !url.startsWith('https://discordapp.com')) {
-        await interaction.createFollowup({
-          content: '❌ Некорректная ссылка. Она должна начинаться с `https://discord.com`',
-          flags: 64,
-        });
+        await replyAndDelete(interaction, '❌ Некорректная ссылка. Она должна начинаться с `https://discord.com`', 20000);
         return;
       }
 
       config.webhookUrl = url;
       saveConfig(config);
 
-      await interaction.createFollowup({
-        content: '✅ Ссылка на вебхук успешно обновлена и сохранена!',
-        flags: 64,
-      });
+      await replyAndDelete(interaction, '✅ Ссылка на вебхук успешно обновлена и сохранена!');
       return;
     }
 
     if (cmd === 'set_msg_id') {
       const msgId = interaction.data.options.getString('message_id', true).trim();
       if (!/^\d+$/.test(msgId)) {
-        await interaction.createFollowup({
-          content: '❌ ID сообщения должен состоять только из цифр.',
-          flags: 64,
-        });
+        await replyAndDelete(interaction, '❌ ID сообщения должен состоять только из цифр.', 20000);
         return;
       }
 
       config.messageId = msgId;
       saveConfig(config);
 
-      await interaction.createFollowup({
-        content: `✅ ID сообщения успешно обновлён на \`${msgId}\` и сохранён!`,
-        flags: 64,
-      });
+      await replyAndDelete(interaction, `✅ ID сообщения успешно обновлён на \`${msgId}\` и сохранён!`);
       return;
     }
 
     if (cmd === 'clearinfo') {
       await sendWebhookUpdate('Скоро тут появится информация');
-      await interaction.createFollowup({
-        content: '✅ Карточка очищена: установлено сообщение **«Скоро тут появится информация»**.',
-        flags: 64,
-      });
+      await replyAndDelete(interaction, '✅ Карточка очищена: установлено сообщение **«Скоро тут появится информация»**.');
       return;
     }
 
@@ -315,10 +314,7 @@ client.on('interactionCreate', async (interaction) => {
       const supplyOfficer = interaction.data.options.getUser('supply_officer', false);
 
       if (!serverRg && serverId === undefined && !clanBase && !supplyOfficer) {
-        await interaction.createFollowup({
-          content: '⚠️ Вы не указали ни одного параметра для обновления.',
-          flags: 64,
-        });
+        await replyAndDelete(interaction, '⚠️ Вы не указали ни одного параметра для обновления.');
         return;
       }
 
@@ -329,14 +325,13 @@ client.on('interactionCreate', async (interaction) => {
 
       await sendWebhookUpdate(buildDescription(state));
 
-      await interaction.createFollowup({
-        content:
-          `✅ Карточка обновлена!\n` +
-          `**Сервер:** ${state.rg}-${state.id}\n` +
-          `**База:** ${state.base}\n` +
-          `**Ответственный:** ${state.officer}`,
-        flags: 64,
-      });
+      await replyAndDelete(
+        interaction,
+        `✅ Карточка обновлена!\n` +
+        `**Сервер:** ${state.rg}-${state.id}\n` +
+        `**База:** ${state.base}\n` +
+        `**Ответственный:** ${state.officer}`
+      );
       return;
     }
 
@@ -347,10 +342,7 @@ client.on('interactionCreate', async (interaction) => {
       const clearOfficer = interaction.data.options.getBoolean('supply_officer', false);
 
       if (!clearRg && !clearId && !clearBase && !clearOfficer) {
-        await interaction.createFollowup({
-          content: '⚠️ Выберите хотя бы одно поле (True), которое нужно сбросить.',
-          flags: 64,
-        });
+        await replyAndDelete(interaction, '⚠️ Выберите хотя бы одно поле (True), которое нужно сбросить.');
         return;
       }
 
@@ -361,21 +353,17 @@ client.on('interactionCreate', async (interaction) => {
 
       await sendWebhookUpdate(buildDescription(state));
 
-      await interaction.createFollowup({
-        content:
-          `✅ Выбранные атрибуты очищены!\n` +
-          `**Сервер:** ${state.rg}-${state.id}\n` +
-          `**База:** ${state.base}\n` +
-          `**Ответственный:** ${state.officer}`,
-        flags: 64,
-      });
+      await replyAndDelete(
+        interaction,
+        `✅ Выбранные атрибуты очищены!\n` +
+        `**Сервер:** ${state.rg}-${state.id}\n` +
+        `**База:** ${state.base}\n` +
+        `**Ответственный:** ${state.officer}`
+      );
     }
   } catch (err) {
     console.error('Ошибка выполнения команды:', err);
-    await interaction.createFollowup({
-      content: `❌ ${String(err.message || err).slice(0, 1500)}`,
-      flags: 64,
-    });
+    await replyAndDelete(interaction, `❌ ${String(err.message || err).slice(0, 1500)}`, 30000);
   }
 });
 
