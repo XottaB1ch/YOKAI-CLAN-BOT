@@ -1,0 +1,17 @@
+# Зависимости Node.js
+node_modules/
+
+# Конфиденциальные файлы с токенами и настройками
+.env
+.env.*
+!.env.example
+config.json
+
+# Логи и системные файлы
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Архивы для деплоя
+*.zip
