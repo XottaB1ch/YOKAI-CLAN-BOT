@@ -141,13 +141,13 @@ function buildDescription(state) {
 
 // Отправка скрытого ответа с автоматическим удалением через заданное время
 async function replyAndDelete(interaction, content, delay = AUTO_DELETE_MS) {
-  const msg = await interaction.createFollowup({
+  await interaction.createFollowup({
     content,
     flags: 64,
   });
 
   setTimeout(() => {
-    msg.delete().catch(() => {});
+    interaction.deleteOriginal().catch(() => {});
   }, delay);
 }
 client.once('ready', async () => {
