@@ -2,9 +2,9 @@
 node_modules/
 
 # Конфиденциальные файлы с токенами и настройками
+env.config
 .env
 .env.*
-!.env.example
 config.json
 
 # Логи и системные файлы
@@ -13,5 +13,6 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
-# Архивы для деплоя
+# Архивы и скрипты деплоя
 *.zip
+*.bat

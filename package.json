@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "bot.js",
   "scripts": {
-    "start": "node --env-file=.env bot.js"
+    "start": "node bot.js"
   },
   "dependencies": {
     "oceanic.js": "^1.10.2"

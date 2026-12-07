@@ -2,6 +2,22 @@ const { Client, ApplicationCommandTypes, ApplicationCommandOptionTypes, Permissi
 const fs = require('fs');
 const path = require('path');
 
+// Встроенный загрузчик .env (работает на любой версии Node.js и очищает BOM от Блокнота)
+const ENV_PATH = path.join(__dirname, 'env.config');
+if (fs.existsSync(ENV_PATH)) {
+  const envRaw = fs.readFileSync(ENV_PATH, 'utf8').replace(/^\uFEFF/, '');
+  for (const line of envRaw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eqIndex = trimmed.indexOf('=');
+    if (eqIndex > 0) {
+      const key = trimmed.slice(0, eqIndex).trim();
+      const val = trimmed.slice(eqIndex + 1).trim();
+      if (!process.env[key]) process.env[key] = val;
+    }
+  }
+}
+
 const BOT_TOKEN = process.env.BOT_TOKEN;
 
 const DEFAULT_CONFIG = {
@@ -27,7 +43,6 @@ if (!BOT_TOKEN) {
 }
 
 const CONFIG_PATH = path.join(__dirname, 'config.json');
-const ENV_PATH = path.join(__dirname, '.env');
 
 function loadConfig() {
   try {
