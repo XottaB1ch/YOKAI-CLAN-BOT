@@ -115,5 +115,13 @@
 ### 3. Деплой на Discloud
 
 1. Убедитесь, что в корне проекта лежат файлы: `bot.js`, `package.json`, `discloud.config` и заполненный `.env`.
-2. Упакуйте эти 4 файла в `.zip`-архив (не добавляя папку `node_modules`).
-3. Загрузите архив через панель управления [Discloud](https://discloud.app) или командой `/up` (`/commit` для обновления).
+2. Соберите архив `deploy.zip` только с необходимыми для работы файлами (без папки `node_modules`):
+   * **Windows PowerShell:**
+
+         Compress-Archive -Path bot.js, package.json, discloud.config, .env -DestinationPath deploy.zip -Force
+
+   * **Linux / macOS / Git Bash:**
+
+         zip -r deploy.zip bot.js package.json discloud.config .env
+
+3. Загрузите полученный `deploy.zip` через панель управления [Discloud](https://discloud.app) или командой `/up` (`/commit` для обновления существующего бота).
